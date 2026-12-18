@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Habit Tracker — Log & Analyze</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0f1117;
+    color: #e8e8e8;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .container { max-width: 700px; margin: 0 auto; }
+  h1 {
+    text-align: center;
+    font-size: 2.2rem;
+    margin-bottom: 4px;
+    color: #fff;
+  }
+  .subtitle {
+    text-align: center;
+    color: #888;
+    margin-bottom: 30px;
+  }
+  .card {
+    background: #1a1d27;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+    border: 1px solid #2a2d3a;
+  }
+  .card h2 {
+    font-size: 1.2rem;
+    margin-bottom: 16px;
+    color: #fff;
+  }
+  .form-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .form-row input, .form-row select {
+    flex: 1;
+    min-width: 120px;
+    padding: 10px 14px;
+    background: #252836;
+    border: 1px solid #3a3d4a;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 15px;
+  }
+  .form-row input:focus, .form-row select:focus {
+    outline: none;
+    border-color: #5a7eff;
+  }
+  .add-btn {
+    padding: 10px 20px;
+    background: #5a7eff;
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 15px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background 0.2s;
+  }
+  .add-btn:hover { background: #4a6eef; }
+  .entries {
+    max-height: 300px;
+    overflow-y: auto;
+  }
+  .entry {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #2a2d3a;
+  }
+  .entry:last-child { border-bottom: none; }
+  .entry-info {
+    flex: 1;
+  }
+  .entry-activity {
+    font-weight: 600;
+    color: #fff;
+  }
+  .entry-meta {
+    font-size: 13px;
+    color: #888;
+  }
+  .entry-amount {
+    font-weight: 700;
+    color: #5a7eff;
+    margin-left: 12px;
+  }
+  .delete-btn {
+    background: none;
+    border: none;
+    color: #ff5a5a;
+    cursor: pointer;
+    font-size: 18px;
+    padding: 4px 8px;
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .stat {
+    background: #252836;
+    padding: 16px;
+    border-radius: 8px;
+    text-align: center;
+  }
+  .stat-value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #5a7eff;
+  }
+  .stat-label {
+    font-size: 13px;
+    color: #888;
+    margin-top: 4px;
+  }
+  .chart-container {
+    margin-top: 16px;
+  }
+  .bar-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    height: 150px;
+    padding-top: 10px;
+  }
+  .bar {
+    flex: 1;
+    background: #5a7eff;
+    border-radius: 4px 4px 0 0;
+    min-height: 4px;
+    position: relative;
+    transition: height 0.3s;
+  }
+  .bar-label {
+    position: absolute;
+    bottom: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    color: #888;
+    white-space: nowrap;
+  }
+  .bar-value {
+    position: absolute;
+    top: -18px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    color: #fff;
+  }
+  .empty-state {
+    text-align: center;
+    color: #666;
+    padding: 20px;
+  }
+  .export-btn {
+    padding: 8px 16px;
+    background: #252836;
+    border: 1px solid #3a3d4a;
+    border-radius: 8px;
+    color: #fff;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .export-btn:hover { background: #2a2d3a; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Habit Tracker</h1>
+  <p class="subtitle">Log your practice sessions and analyze your progress</p>
+
+  <div class="card">
+    <h2>Add Entry</h2>
+    <div class="form-row">
+      <input type="date" id="dateInput">
+      <input type="text" id="activityInput" placeholder="Activity (e.g. guitar practice)">
+      <input type="number" id="amountInput" placeholder="Minutes" min="1">
+      <button class="add-btn" onclick="addEntry()">Add</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Entries</h2>
+    <div class="entries" id="entriesList">
+      <div class="empty-state">No entries yet. Add your first one above.</div>
+    </div>
+    <div style="margin-top:12px; text-align:right;">
+      <button class="export-btn" onclick="exportCSV()">Export CSV</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Statistics</h2>
+    <div class="stats-grid">
+      <div class="stat"><div class="stat-value" id="totalTime">0</div><div class="stat-label">Total Minutes</div></div>
+      <div class="stat"><div class="stat-value" id="totalEntries">0</div><div class="stat-label">Total Entries</div></div>
+      <div class="stat"><div class="stat-value" id="weeklyAvg">0</div><div class="stat-label">Weekly Average</div></div>
+      <div class="stat"><div class="stat-value" id="longestStreak">0</div><div class="stat-label">Longest Streak (days)</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Activity by Day of Week</h2>
+    <div class="chart-container">
+      <div class="bar-chart" id="barChart"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let entries = JSON.parse(localStorage.getItem('habitEntries') || '[]');
+
+function save() {
+  localStorage.setItem('habitEntries', JSON.stringify(entries));
+}
+
+function addEntry() {
+  const date = document.getElementById('dateInput').value;
+  const activity = document.getElementById('activityInput').value.trim();
+  const amount = parseInt(document.getElementById('amountInput').value);
+
+  if (!date || !activity || isNaN(amount) || amount <= 0) {
+    alert('Please fill in all fields correctly.');
+    return;
+  }
+
+  entries.push({ date, activity, amount });
+  entries.sort((a, b) => a.date.localeCompare(b.date));
+  save();
+  render();
+  
+  document.getElementById('activityInput').value = '';
+  document.getElementById('amountInput').value = '';
+}
+
+function deleteEntry(index) {
+  entries.splice(index, 1);
+  save();
+  render();
+}
+
+function render() {
+  const list = document.getElementById('entriesList');
+  if (entries.length === 0) {
+    list.innerHTML = '<div class="empty-state">No entries yet. Add your first one above.</div>';
+  } else {
+    list.innerHTML = entries.map((e, i) => `
+      <div class="entry">
+        <div class="entry-info">
+          <div class="entry-activity">${escapeHtml(e.activity)}</div>
+          <div class="entry-meta">${e.date}</div>
+        </div>
+        <div class="entry-amount">${e.amount} min</div>
+        <button class="delete-btn" onclick="deleteEntry(${i})">&times;</button>
+      </div>
+    `).join('');
+  }
+  updateStats();
+  updateChart();
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function updateStats() {
+  const total = entries.reduce((sum, e) => sum + e.amount, 0);
+  document.getElementById('totalTime').textContent = total;
+  document.getElementById('totalEntries').textContent = entries.length;
+
+  // Weekly average
+  if (entries.length > 0) {
+    const dates = entries.map(e => new Date(e.date));
+    const minDate = new Date(Math.min(...dates));
+    const maxDate = new Date(Math.max(...dates));
+    const weeks = Math.max(1, (maxDate - minDate) / (7 * 24 * 60 * 60 * 1000));
+    document.getElementById('weeklyAvg').textContent = Math.round(total / weeks);
+  } else {
+    document.getElementById('weeklyAvg').textContent = 0;
+  }
+
+  // Longest streak
+  const uniqueDates = [...new Set(entries.map(e => e.date))].sort();
+  let streak = 0, maxStreak = 0;
+  for (let i = 0; i < uniqueDates.length; i++) {
+    if (i === 0 || (new Date(uniqueDates[i]) - new Date(uniqueDates[i-1])) === 86400000) {
+      streak++;
+      maxStreak = Math.max(maxStreak, streak);
+    } else {
+      streak = 1;
+    }
+  }
+  document.getElementById('longestStreak').textContent = maxStreak;
+}
+
+function updateChart() {
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const totals = new Array(7).fill(0);
+  entries.forEach(e => {
+    const day = new Date(e.date).getDay();
+    totals[day] += e.amount;
+  });
+  const max = Math.max(...totals, 1);
+  const chart = document.getElementById('barChart');
+  chart.innerHTML = days.map((d, i) => `
+    <div class="bar" style="height: ${(totals[i] / max * 100)}%">
+      <span class="bar-value">${totals[i]}</span>
+      <span class="bar-label">${d}</span>
+    </div>
+  `).join('');
+}
+
+function exportCSV() {
+  const csv = 'date,activity,amount\n' + entries.map(e => `${e.date},"${e.activity}",${e.amount}`).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'habit_log.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// Set default date to today
+document.getElementById('dateInput').value = new Date().toISOString().split('T')[0];
+
+render();
+</script>
+</body>
+</html>
